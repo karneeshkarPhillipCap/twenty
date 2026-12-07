@@ -4395,7 +4395,6 @@ export interface UserWorkspace {
     deletedAt?: Scalars['DateTime']
     id: Scalars['UUID']
     inboxAttentionPreferences: InboxAttentionPreferences
-    inboxNotificationLevel?: Scalars['String']
     isImpersonating?: Scalars['Boolean']
     isInboxNotificationPreviewEnabled?: Scalars['Boolean']
     locale: Scalars['String']
@@ -9609,7 +9608,7 @@ export interface UpdateFrontComponentInputUpdates {description?: (Scalars['Strin
 
 export interface UpdateGettingStartedInput {completedStepActionKey?: (GettingStartedStepActionKey | null),completedStepChatThreadId?: (Scalars['String'] | null),isHidden?: (Scalars['Boolean'] | null),selectedStepActionKey?: (GettingStartedStepActionKey | null),snoozedUntil?: (Scalars['String'] | null)}
 
-export interface UpdateInboxNotificationSettingsInput {inboxNotificationLevel: Scalars['String'],isInboxNotificationPreviewEnabled: Scalars['Boolean']}
+export interface UpdateInboxNotificationSettingsInput {isInboxNotificationPreviewEnabled: Scalars['Boolean']}
 
 export interface UpdateLabPublicFeatureFlagInput {publicFeatureFlag: Scalars['String'],value: Scalars['Boolean']}
 
@@ -10010,7 +10009,6 @@ export interface UserWorkspaceGenqlSelection{
     deletedAt?: boolean | number
     id?: boolean | number
     inboxAttentionPreferences?: InboxAttentionPreferencesGenqlSelection
-    inboxNotificationLevel?: boolean | number
     isImpersonating?: boolean | number
     isInboxNotificationPreviewEnabled?: boolean | number
     locale?: boolean | number
