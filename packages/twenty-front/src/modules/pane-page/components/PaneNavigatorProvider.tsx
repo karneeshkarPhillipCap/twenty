@@ -4,6 +4,7 @@ import { UNSAFE_NavigationContext } from 'react-router-dom';
 import { assertIsDefinedOrThrow } from 'twenty-shared/utils';
 
 import { AppNavigatorContext } from '@/app/contexts/AppNavigatorContext';
+import { useWorkspaceRouteObjects } from '@/app/routing/components/WorkspaceRouteObjectsProvider';
 import { PaneContext } from '@/pane-page/contexts/PaneContext';
 import { type PanePosition } from '@/pane-page/types/PanePosition';
 import { createPaneContextValue } from '@/pane-page/utils/createPaneContextValue';
@@ -24,6 +25,7 @@ export const PaneNavigatorProvider = ({
 }: PaneNavigatorProviderProps) => {
   const parentNavigationContext = useContext(UNSAFE_NavigationContext);
   const parentAppNavigator = useContext(AppNavigatorContext);
+  const routeObjects = useWorkspaceRouteObjects();
   const store = useStore();
 
   assertIsDefinedOrThrow(parentAppNavigator);
@@ -33,6 +35,7 @@ export const PaneNavigatorProvider = ({
       ...parentNavigationContext,
       navigator: createPaneNavigator({
         store,
+        routeObjects,
         panePosition,
         panePageId,
         parentNavigator: parentNavigationContext.navigator,
@@ -44,6 +47,7 @@ export const PaneNavigatorProvider = ({
       panePosition,
       parentAppNavigator,
       parentNavigationContext,
+      routeObjects,
       store,
     ],
   );
@@ -52,12 +56,20 @@ export const PaneNavigatorProvider = ({
     () =>
       createPaneContextValue({
         store,
+        routeObjects,
         panePosition,
         panePageId,
         isInSplitView,
         parentAppNavigator,
       }),
-    [isInSplitView, panePageId, panePosition, parentAppNavigator, store],
+    [
+      isInSplitView,
+      panePageId,
+      panePosition,
+      parentAppNavigator,
+      routeObjects,
+      store,
+    ],
   );
 
   return (

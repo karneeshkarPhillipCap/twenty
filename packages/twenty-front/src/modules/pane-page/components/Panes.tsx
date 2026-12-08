@@ -1,28 +1,33 @@
-import { createPath, matchPath, Navigate, useLocation } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { AppPath } from 'twenty-shared/types';
-import { isDefined } from 'twenty-shared/utils';
 
-import { SPLIT_VIEW_ROUTE_PATHS } from '@/app/routing/split-view/constants/SplitViewRoutePaths';
-import { parseSplitViewPaneLocationsFromPath } from '@/app/routing/split-view/utils/parseSplitViewPaneLocationsFromPath';
+import { useWorkspaceRouteObjects } from '@/app/routing/components/WorkspaceRouteObjectsProvider';
+import { resolvePaneRoutes } from '@/app/routing/split-view/utils/resolvePaneRoutes';
 import { Pane } from '@/pane-page/components/Pane';
 import { useCanDisplaySplitView } from '@/pane-page/hooks/useCanDisplaySplitView';
 
 export const Panes = () => {
   const location = useLocation();
+  const routeObjects = useWorkspaceRouteObjects();
   const canDisplaySplitView = useCanDisplaySplitView();
 
-  const paneLocations = parseSplitViewPaneLocationsFromPath(location);
-  const isSplitViewPath = Object.values(SPLIT_VIEW_ROUTE_PATHS).some((path) =>
-    isDefined(matchPath(path, location.pathname)),
-  );
+  const paneRoutes = resolvePaneRoutes({
+    routeObjects,
+    location,
+    canDisplaySplitView,
+  });
 
-  if (isSplitViewPath && !isDefined(paneLocations)) {
-    return <Navigate to={AppPath.NotFound} replace />;
+  if (paneRoutes.type === 'redirect') {
+    return <Navigate to={paneRoutes.to} replace />;
   }
 
-  if (isDefined(paneLocations) && !canDisplaySplitView) {
+  if (paneRoutes.type === 'single') {
     return (
-      <Navigate to={createPath(paneLocations.secondPaneLocation)} replace />
+      <Pane
+        panePosition="first"
+        location={paneRoutes.first.location}
+        isInSplitView={false}
+      />
     );
   }
 
@@ -30,20 +35,18 @@ export const Panes = () => {
     <>
       <Pane
         panePosition="first"
-        location={paneLocations?.firstPaneLocation ?? location}
-        isInSplitView={isDefined(paneLocations)}
+        location={paneRoutes.first.location}
+        isInSplitView
         hasListPaneWidth={
-          paneLocations?.firstPaneLocation.type === 'list' &&
-          paneLocations.secondPaneLocation.type === 'record'
+          paneRoutes.first.routePath === AppPath.RecordIndexPage &&
+          paneRoutes.second.routePath === AppPath.RecordShowPage
         }
       />
-      {isDefined(paneLocations) && (
-        <Pane
-          panePosition="second"
-          location={paneLocations.secondPaneLocation}
-          isInSplitView
-        />
-      )}
+      <Pane
+        panePosition="second"
+        location={paneRoutes.second.location}
+        isInSplitView
+      />
     </>
   );
 };

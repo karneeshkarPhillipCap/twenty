@@ -6,6 +6,7 @@ import { type AppNavigator } from '@/app/contexts/AppNavigatorContext';
 import { buildSplitViewPathFromPaneLocations } from '@/app/routing/split-view/utils/buildSplitViewPathFromPaneLocations';
 import { getPaneNavigationDestination } from '@/app/routing/split-view/utils/getPaneNavigationDestination';
 import { parseSplitViewPaneLocationsFromPath } from '@/app/routing/split-view/utils/parseSplitViewPaneLocationsFromPath';
+import { type WorkspaceRouteObject } from '@/app/routing/types/WorkspaceRouteObject';
 import { type PaneContextValue } from '@/pane-page/types/PaneContextValue';
 import { type PanePosition } from '@/pane-page/types/PanePosition';
 import { getPaneCurrentLocation } from '@/pane-page/utils/getPaneCurrentLocation';
@@ -14,12 +15,14 @@ import { getPaneNavigationOptions } from '@/pane-page/utils/getPaneNavigationOpt
 
 export const createPaneContextValue = ({
   store,
+  routeObjects,
   panePosition,
   panePageId,
   isInSplitView,
   parentAppNavigator,
 }: {
   store: ReturnType<typeof useStore>;
+  routeObjects: WorkspaceRouteObject[];
   panePosition: PanePosition;
   panePageId?: string;
   isInSplitView: boolean;
@@ -55,6 +58,7 @@ export const createPaneContextValue = ({
       const firstPaneLocation = getFirstPaneLocation();
       const splitViewPath = isDefined(firstPaneLocation)
         ? buildSplitViewPathFromPaneLocations({
+            routeObjects,
             firstPaneLocation,
             secondPaneLocation: resolvePath(to),
           })
@@ -74,6 +78,7 @@ export const createPaneContextValue = ({
     },
     openInSamePane: ({ to, options }) => {
       const destination = getPaneNavigationDestination({
+        routeObjects,
         currentLocation: getCurrentLocation(),
         to,
         sourcePanePosition: panePosition,

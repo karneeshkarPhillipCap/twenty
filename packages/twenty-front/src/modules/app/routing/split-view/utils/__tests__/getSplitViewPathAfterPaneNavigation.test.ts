@@ -1,9 +1,15 @@
 import { resolvePath, type To } from 'react-router-dom';
+import { AppPath } from 'twenty-shared/types';
 import { assertIsDefinedOrThrow } from 'twenty-shared/utils';
 
 import { parseSplitViewPaneLocationsFromPath } from '@/app/routing/split-view/utils/parseSplitViewPaneLocationsFromPath';
 import { getSplitViewPathAfterPaneNavigation } from '@/app/routing/split-view/utils/getSplitViewPathAfterPaneNavigation';
 import { type PanePosition } from '@/pane-page/types/PanePosition';
+
+const routeObjects = [
+  { path: AppPath.RecordIndexPage },
+  { path: AppPath.RecordShowPage },
+];
 
 type PaneNavigation = {
   splitViewPath: string;
@@ -24,6 +30,7 @@ const getPaneNavigationResult = ({
   assertIsDefinedOrThrow(paneLocations);
 
   return getSplitViewPathAfterPaneNavigation({
+    routeObjects,
     sourcePanePosition,
     paneLocations,
     destinationLocation: resolvePath(to),
