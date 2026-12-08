@@ -1012,6 +1012,30 @@ export interface BillingApplicationConnectedAccountOwner {
     __typename: 'BillingApplicationConnectedAccountOwner'
 }
 
+export interface BillingCreditOneTimeTopUp {
+    /** All billing subscriptions */
+    billingSubscriptions: BillingSubscription[]
+    /** Current billing subscription */
+    currentBillingSubscription: BillingSubscription
+    /** Stripe page where the customer completes a payment that needs their action */
+    hostedInvoiceUrl?: Scalars['String']
+    status: BillingCreditOneTimeTopUpStatus
+    __typename: 'BillingCreditOneTimeTopUp'
+}
+
+export interface BillingCreditOneTimeTopUpPrice {
+    currency: Scalars['String']
+    maximumCreditAmount: Scalars['Int']
+    minimumCreditAmount: Scalars['Int']
+    /** Price of one credit before tax, in cents, rounded up */
+    unitPriceCents: Scalars['Int']
+    __typename: 'BillingCreditOneTimeTopUpPrice'
+}
+
+
+/** Where a one-time credit top-up stands */
+export type BillingCreditOneTimeTopUpStatus = 'PAID' | 'PROCESSING' | 'REQUIRES_ACTION'
+
 export interface BillingCustomer {
     hasPaymentMethod?: Scalars['Boolean']
     id: Scalars['UUID']
@@ -2791,6 +2815,7 @@ export interface Mutation {
     moveAgentChatThreadToChannel: Scalars['Boolean']
     openDirectMessage: Scalars['UUID']
     prepareGettingStartedWorkflow: GettingStartedWorkflow
+    purchaseCreditOneTimeTopUp: BillingCreditOneTimeTopUp
     refreshEnterpriseValidityToken: Scalars['Boolean']
     releaseEnterpriseServerBinding: EnterpriseLicenseInfoDTO
     removeAgentChatMessageReaction: AgentMessageReactionSummary[]
@@ -3534,6 +3559,7 @@ export interface Query {
     getAutoCompleteAddress: AutocompleteResult[]
     getAvailablePackages: Scalars['JSON']
     getConnectedImapSmtpCaldavAccount: ConnectedImapSmtpCaldavAccount
+    getCreditOneTimeTopUpPrice?: BillingCreditOneTimeTopUpPrice
     getEmailingDomains: EmailingDomain[]
     getInviteSuggestions: InviteSuggestion[]
     getJobs: JobStatus[]
@@ -5932,6 +5958,28 @@ export interface BillingApplicationConnectedAccountOwnerGenqlSelection{
     __scalar?: boolean | number
 }
 
+export interface BillingCreditOneTimeTopUpGenqlSelection{
+    /** All billing subscriptions */
+    billingSubscriptions?: BillingSubscriptionGenqlSelection
+    /** Current billing subscription */
+    currentBillingSubscription?: BillingSubscriptionGenqlSelection
+    /** Stripe page where the customer completes a payment that needs their action */
+    hostedInvoiceUrl?: boolean | number
+    status?: boolean | number
+    __typename?: boolean | number
+    __scalar?: boolean | number
+}
+
+export interface BillingCreditOneTimeTopUpPriceGenqlSelection{
+    currency?: boolean | number
+    maximumCreditAmount?: boolean | number
+    minimumCreditAmount?: boolean | number
+    /** Price of one credit before tax, in cents, rounded up */
+    unitPriceCents?: boolean | number
+    __typename?: boolean | number
+    __scalar?: boolean | number
+}
+
 export interface BillingCustomerGenqlSelection{
     hasPaymentMethod?: boolean | number
     id?: boolean | number
@@ -7984,6 +8032,7 @@ export interface MutationGenqlSelection{
     moveAgentChatThreadToChannel?: { __args: {channelId?: (Scalars['UUID'] | null), threadId: Scalars['UUID']} }
     openDirectMessage?: { __args: {workspaceMemberId: Scalars['UUID']} }
     prepareGettingStartedWorkflow?: (GettingStartedWorkflowGenqlSelection & { __args: {stepActionKey: GettingStartedStepActionKey} })
+    purchaseCreditOneTimeTopUp?: (BillingCreditOneTimeTopUpGenqlSelection & { __args: {creditAmount: Scalars['Int'], idempotencyKey: Scalars['UUID']} })
     refreshEnterpriseValidityToken?: boolean | number
     releaseEnterpriseServerBinding?: EnterpriseLicenseInfoDTOGenqlSelection
     removeAgentChatMessageReaction?: (AgentMessageReactionSummaryGenqlSelection & { __args: {emoji: Scalars['String'], messageId: Scalars['UUID']} })
@@ -8782,6 +8831,7 @@ export interface QueryGenqlSelection{
     getAutoCompleteAddress?: (AutocompleteResultGenqlSelection & { __args: {address: Scalars['String'], country?: (Scalars['String'] | null), isFieldCity?: (Scalars['Boolean'] | null), token: Scalars['String']} })
     getAvailablePackages?: { __args: {input: LogicFunctionIdInput} }
     getConnectedImapSmtpCaldavAccount?: (ConnectedImapSmtpCaldavAccountGenqlSelection & { __args: {id: Scalars['UUID']} })
+    getCreditOneTimeTopUpPrice?: BillingCreditOneTimeTopUpPriceGenqlSelection
     getEmailingDomains?: EmailingDomainGenqlSelection
     getInviteSuggestions?: InviteSuggestionGenqlSelection
     getJobs?: (JobStatusGenqlSelection & { __args: {jobIds: Scalars['String'][]} })
@@ -11193,6 +11243,22 @@ export interface WorkspaceUrlsAndIdGenqlSelection{
     export const isBillingApplicationConnectedAccountOwner = (obj?: { __typename?: any } | null): obj is BillingApplicationConnectedAccountOwner => {
       if (!obj?.__typename) throw new Error('__typename is missing in "isBillingApplicationConnectedAccountOwner"')
       return BillingApplicationConnectedAccountOwner_possibleTypes.includes(obj.__typename)
+    }
+    
+
+
+    const BillingCreditOneTimeTopUp_possibleTypes: string[] = ['BillingCreditOneTimeTopUp']
+    export const isBillingCreditOneTimeTopUp = (obj?: { __typename?: any } | null): obj is BillingCreditOneTimeTopUp => {
+      if (!obj?.__typename) throw new Error('__typename is missing in "isBillingCreditOneTimeTopUp"')
+      return BillingCreditOneTimeTopUp_possibleTypes.includes(obj.__typename)
+    }
+    
+
+
+    const BillingCreditOneTimeTopUpPrice_possibleTypes: string[] = ['BillingCreditOneTimeTopUpPrice']
+    export const isBillingCreditOneTimeTopUpPrice = (obj?: { __typename?: any } | null): obj is BillingCreditOneTimeTopUpPrice => {
+      if (!obj?.__typename) throw new Error('__typename is missing in "isBillingCreditOneTimeTopUpPrice"')
+      return BillingCreditOneTimeTopUpPrice_possibleTypes.includes(obj.__typename)
     }
     
 
@@ -13912,6 +13978,12 @@ export const enumBarChartGroupMode = {
 export const enumBarChartLayout = {
    HORIZONTAL: 'HORIZONTAL' as const,
    VERTICAL: 'VERTICAL' as const
+}
+
+export const enumBillingCreditOneTimeTopUpStatus = {
+   PAID: 'PAID' as const,
+   PROCESSING: 'PROCESSING' as const,
+   REQUIRES_ACTION: 'REQUIRES_ACTION' as const
 }
 
 export const enumBillingEntitlementKey = {

@@ -1151,6 +1151,36 @@ type BillingApplicationConnectedAccountOwner {
   userWorkspaceId: UUID!
 }
 
+type BillingCreditOneTimeTopUp {
+  """All billing subscriptions"""
+  billingSubscriptions: [BillingSubscription!]!
+
+  """Current billing subscription"""
+  currentBillingSubscription: BillingSubscription!
+
+  """
+  Stripe page where the customer completes a payment that needs their action
+  """
+  hostedInvoiceUrl: String
+  status: BillingCreditOneTimeTopUpStatus!
+}
+
+type BillingCreditOneTimeTopUpPrice {
+  currency: String!
+  maximumCreditAmount: Int!
+  minimumCreditAmount: Int!
+
+  """Price of one credit before tax, in cents, rounded up"""
+  unitPriceCents: Int!
+}
+
+"""Where a one-time credit top-up stands"""
+enum BillingCreditOneTimeTopUpStatus {
+  PAID
+  PROCESSING
+  REQUIRES_ACTION
+}
+
 type BillingCustomer {
   hasPaymentMethod: Boolean
   id: UUID!
@@ -3941,6 +3971,7 @@ type Mutation {
   moveAgentChatThreadToChannel(channelId: UUID, threadId: UUID!): Boolean!
   openDirectMessage(workspaceMemberId: UUID!): UUID!
   prepareGettingStartedWorkflow(stepActionKey: GettingStartedStepActionKey!): GettingStartedWorkflow!
+  purchaseCreditOneTimeTopUp(creditAmount: Int!, idempotencyKey: UUID!): BillingCreditOneTimeTopUp!
   refreshEnterpriseValidityToken: Boolean!
   releaseEnterpriseServerBinding: EnterpriseLicenseInfoDTO!
   removeAgentChatMessageReaction(emoji: String!, messageId: UUID!): [AgentMessageReactionSummary!]!
@@ -4787,6 +4818,7 @@ type Query {
   getAutoCompleteAddress(address: String!, country: String, isFieldCity: Boolean, token: String!): [AutocompleteResult!]!
   getAvailablePackages(input: LogicFunctionIdInput!): JSON!
   getConnectedImapSmtpCaldavAccount(id: UUID!): ConnectedImapSmtpCaldavAccount!
+  getCreditOneTimeTopUpPrice: BillingCreditOneTimeTopUpPrice
   getEmailingDomains: [EmailingDomain!]!
   getInviteSuggestions: [InviteSuggestion!]!
   getJobs(jobIds: [String!]!): [JobStatus!]!

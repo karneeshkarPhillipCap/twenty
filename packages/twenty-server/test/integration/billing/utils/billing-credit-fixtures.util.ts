@@ -17,6 +17,9 @@ export const TEST_STRIPE_SUBSCRIPTION_ID = 'sub_default0';
 const TEST_STRIPE_PRODUCT_ID = 'prod_resource_credit_test';
 const TEST_STRIPE_PRICE_ID = 'price_resource_credit_test';
 const TEST_STRIPE_SUBSCRIPTION_ITEM_ID = 'si_resource_credit_test';
+const TEST_STRIPE_BASE_PRODUCT_ID = 'prod_base_test';
+const TEST_STRIPE_BASE_PRICE_ID = 'price_base_test';
+const TEST_STRIPE_BASE_SUBSCRIPTION_ITEM_ID = 'si_base_test';
 
 export type CreditGrantRow = {
   id: string;
@@ -57,6 +60,8 @@ export const setupResourceCreditSubscription = async ({
   status = 'active',
   trialStart = null,
   trialEnd = null,
+  collectionMethod = 'CHARGE_AUTOMATICALLY',
+  planKey,
 }: {
   workspaceId: string;
   periodStart: Date;
@@ -65,11 +70,14 @@ export const setupResourceCreditSubscription = async ({
   status?: string;
   trialStart?: Date | null;
   trialEnd?: Date | null;
+  collectionMethod?: string;
+  planKey?: string;
 }): Promise<{ subscriptionId: string }> => {
   await query(
     `UPDATE core."billingSubscription"
      SET "currentPeriodStart" = $2, "currentPeriodEnd" = $3, status = $4,
-         "trialStart" = $5, "trialEnd" = $6, interval = 'month'
+         "trialStart" = $5, "trialEnd" = $6, interval = 'month',
+         "collectionMethod" = $8
      WHERE "workspaceId" = $1 AND "stripeSubscriptionId" = $7`,
     [
       workspaceId,
@@ -79,6 +87,7 @@ export const setupResourceCreditSubscription = async ({
       trialStart,
       trialEnd,
       TEST_STRIPE_SUBSCRIPTION_ID,
+      collectionMethod,
     ],
   );
 
@@ -93,7 +102,10 @@ export const setupResourceCreditSubscription = async ({
        ("stripeProductId", active, name, description, metadata)
      VALUES ($1, true, 'Test resource credit', '', $2)
      ON CONFLICT ("stripeProductId") DO UPDATE SET metadata = EXCLUDED.metadata`,
-    [TEST_STRIPE_PRODUCT_ID, JSON.stringify({ productKey: 'RESOURCE_CREDIT' })],
+    [
+      TEST_STRIPE_PRODUCT_ID,
+      JSON.stringify({ productKey: 'RESOURCE_CREDIT', planKey }),
+    ],
   );
 
   await query(
@@ -128,6 +140,57 @@ export const setupResourceCreditSubscription = async ({
   );
 
   return { subscriptionId: subscription.id };
+};
+
+export const setupBaseProductSubscriptionItem = async ({
+  subscriptionId,
+  planKey,
+}: {
+  subscriptionId: string;
+  planKey: string;
+}): Promise<void> => {
+  await query(
+    `INSERT INTO core."billingProduct"
+       ("stripeProductId", active, name, description, metadata)
+     VALUES ($1, true, 'Test base product', '', $2)
+     ON CONFLICT ("stripeProductId") DO UPDATE SET metadata = EXCLUDED.metadata`,
+    [
+      TEST_STRIPE_BASE_PRODUCT_ID,
+      JSON.stringify({ productKey: 'BASE_PRODUCT', planKey }),
+    ],
+  );
+
+  await query(
+    `INSERT INTO core."billingPrice"
+       ("stripePriceId", "stripeProductId", active, currency, "taxBehavior",
+        type, "billingScheme", "usageType", interval, "unitAmount", metadata)
+     VALUES ($1, $2, true, 'usd', 'UNSPECIFIED', 'RECURRING', 'PER_UNIT',
+             'LICENSED', 'month', 900, '{}')
+     ON CONFLICT ("stripePriceId") DO NOTHING`,
+    [TEST_STRIPE_BASE_PRICE_ID, TEST_STRIPE_BASE_PRODUCT_ID],
+  );
+
+  await query(
+    `INSERT INTO core."billingSubscriptionItem"
+       ("billingSubscriptionId", "stripeSubscriptionId", "stripeProductId",
+        "stripePriceId", "stripeSubscriptionItemId", quantity)
+     VALUES ($1, $2, $3, $4, $5, 1)
+     ON CONFLICT ("stripeSubscriptionItemId") DO NOTHING`,
+    [
+      subscriptionId,
+      TEST_STRIPE_SUBSCRIPTION_ID,
+      TEST_STRIPE_BASE_PRODUCT_ID,
+      TEST_STRIPE_BASE_PRICE_ID,
+      TEST_STRIPE_BASE_SUBSCRIPTION_ITEM_ID,
+    ],
+  );
+};
+
+export const removeBaseProductSubscriptionItem = async (): Promise<void> => {
+  await query(
+    `DELETE FROM core."billingSubscriptionItem" WHERE "stripeSubscriptionItemId" = $1`,
+    [TEST_STRIPE_BASE_SUBSCRIPTION_ITEM_ID],
+  );
 };
 
 export const insertCreditGrant = async ({

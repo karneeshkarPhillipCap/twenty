@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { addMonths, startOfMonth } from 'date-fns';
+import { gql } from 'graphql-tag';
 import request from 'supertest';
 import {
   debitInFlightCredits,
@@ -10,13 +11,17 @@ import {
   readAllowanceConsumedMicro,
   readAllowanceLimitMicro,
   refreshCurrentBillingSubscription,
+  removeBaseProductSubscriptionItem,
   resetBillingCreditState,
+  setupBaseProductSubscriptionItem,
   setupResourceCreditSubscription,
   TEST_STRIPE_CUSTOMER_ID,
 } from 'test/integration/billing/utils/billing-credit-fixtures.util';
 import { createMockStripeCreditTopUpInvoicePaidData } from 'test/integration/billing/utils/create-mock-stripe-credit-top-up-invoice-paid-data.util';
+import { makeMetadataApiRequest } from 'test/integration/metadata/suites/utils/make-metadata-api-request.util';
 
 import { BillingCreditGrantType } from 'src/engine/core-modules/billing/enums/billing-credit-grant-type.enum';
+import { SEED_APPLE_WORKSPACE_ID } from 'src/engine/workspace-manager/dev-seeder/core/constants/seeder-workspaces.constant';
 
 const client = request(`http://localhost:${APP_PORT}`);
 
@@ -24,8 +29,11 @@ const PERIOD_START = startOfMonth(new Date());
 const PERIOD_END = addMonths(PERIOD_START, 1);
 
 const ALLOWANCE_MICRO = 1_000_000;
+// The fixture price is $10, so 10 credits give the $1 per credit of the real tiers
+const PLAN_CREDIT_AMOUNT_MICRO = 10_000_000;
 const TOP_UP_MICRO = 2_000_000;
 const IN_FLIGHT_CREDITS_MICRO = 120_000;
+const PLAN_KEY = 'PRO';
 
 const postCreditTopUpInvoicePaid = ({
   invoiceId,
@@ -53,6 +61,47 @@ const postCreditTopUpInvoicePaid = ({
         }),
       }),
     );
+
+const PRICE_QUERY = gql`
+  query GetCreditOneTimeTopUpPrice {
+    getCreditOneTimeTopUpPrice {
+      unitPriceCents
+      currency
+      minimumCreditAmount
+      maximumCreditAmount
+    }
+  }
+`;
+
+const PURCHASE_MUTATION = gql`
+  mutation PurchaseCreditOneTimeTopUp(
+    $creditAmount: Int!
+    $idempotencyKey: UUID!
+  ) {
+    purchaseCreditOneTimeTopUp(
+      creditAmount: $creditAmount
+      idempotencyKey: $idempotencyKey
+    ) {
+      status
+      hostedInvoiceUrl
+    }
+  }
+`;
+
+const purchaseCreditOneTimeTopUp = ({
+  creditAmount,
+  accessToken,
+}: {
+  creditAmount: number;
+  accessToken?: string;
+}) =>
+  makeMetadataApiRequest(
+    {
+      query: PURCHASE_MUTATION,
+      variables: { creditAmount, idempotencyKey: randomUUID() },
+    },
+    accessToken,
+  );
 
 describe('Billing credit top-up webhook (integration)', () => {
   let workspaceId: string;
@@ -164,6 +213,150 @@ describe('Billing credit top-up webhook (integration)', () => {
     });
 
     expect(response.status).toBe(200);
+    expect(await listCreditGrants(workspaceId)).toHaveLength(0);
+  });
+});
+
+describe('Billing one-time credit top-up price and purchase (integration)', () => {
+  let workspaceId: string;
+
+  beforeAll(async () => {
+    workspaceId = await getSeededBillingWorkspaceId();
+
+    expect(workspaceId).toBe(SEED_APPLE_WORKSPACE_ID);
+  });
+
+  const setupPlanSubscription = async (
+    overrides: Partial<
+      Parameters<typeof setupResourceCreditSubscription>[0]
+    > = {},
+  ) => {
+    const { subscriptionId } = await setupResourceCreditSubscription({
+      workspaceId,
+      periodStart: PERIOD_START,
+      periodEnd: PERIOD_END,
+      creditAmountMicro: PLAN_CREDIT_AMOUNT_MICRO,
+      planKey: PLAN_KEY,
+      ...overrides,
+    });
+
+    await setupBaseProductSubscriptionItem({
+      subscriptionId,
+      planKey: PLAN_KEY,
+    });
+  };
+
+  beforeEach(async () => {
+    await resetBillingCreditState(workspaceId);
+    await setupPlanSubscription();
+  });
+
+  afterEach(async () => {
+    await resetBillingCreditState(workspaceId);
+  });
+
+  afterAll(async () => {
+    await removeBaseProductSubscriptionItem();
+    await setupResourceCreditSubscription({
+      workspaceId,
+      periodStart: PERIOD_START,
+      periodEnd: PERIOD_END,
+      creditAmountMicro: ALLOWANCE_MICRO,
+    });
+    await resetBillingCreditState(workspaceId);
+    await quitBillingFixtureRedis();
+  });
+
+  it('prices one credit 20% above the plan rate, with the allowed range', async () => {
+    const response = await makeMetadataApiRequest({ query: PRICE_QUERY });
+
+    expect(response.body.errors).toBeUndefined();
+    expect(response.body.data.getCreditOneTimeTopUpPrice).toEqual({
+      unitPriceCents: 120,
+      currency: 'USD',
+      minimumCreditAmount: 1,
+      maximumCreditAmount: 1_000,
+    });
+  });
+
+  it('has no price while the subscription is trialing', async () => {
+    await setupPlanSubscription({ status: 'trialing' });
+
+    const response = await makeMetadataApiRequest({ query: PRICE_QUERY });
+
+    expect(response.body.errors).toBeUndefined();
+    expect(response.body.data.getCreditOneTimeTopUpPrice).toBeNull();
+  });
+
+  it.each([0, 1_001])(
+    'refuses %s credits, outside the allowed range',
+    async (creditAmount) => {
+      const response = await purchaseCreditOneTimeTopUp({ creditAmount });
+
+      expect(response.body.errors?.[0]?.extensions?.subCode).toBe(
+        'BILLING_CREDIT_AMOUNT_INVALID',
+      );
+      expect(await listCreditGrants(workspaceId)).toHaveLength(0);
+    },
+  );
+
+  it('refuses a trialing subscription before charging anything', async () => {
+    await setupPlanSubscription({ status: 'trialing' });
+
+    const response = await purchaseCreditOneTimeTopUp({ creditAmount: 10 });
+
+    expect(response.body.errors?.[0]?.extensions?.subCode).toBe(
+      'BILLING_CREDIT_ONE_TIME_TOP_UP_NOT_ALLOWED',
+    );
+    expect(await listCreditGrants(workspaceId)).toHaveLength(0);
+  });
+
+  it('has no price for an invoice-paying subscription', async () => {
+    await setupPlanSubscription({ collectionMethod: 'SEND_INVOICE' });
+
+    const response = await makeMetadataApiRequest({ query: PRICE_QUERY });
+
+    expect(response.body.errors).toBeUndefined();
+    expect(response.body.data.getCreditOneTimeTopUpPrice).toBeNull();
+  });
+
+  it('refuses an invoice-paying subscription before charging anything', async () => {
+    await setupPlanSubscription({ collectionMethod: 'SEND_INVOICE' });
+
+    const response = await purchaseCreditOneTimeTopUp({ creditAmount: 7 });
+
+    expect(response.body.errors?.[0]?.extensions?.subCode).toBe(
+      'BILLING_CREDIT_ONE_TIME_TOP_UP_NOT_ALLOWED',
+    );
+    expect(await listCreditGrants(workspaceId)).toHaveLength(0);
+  });
+
+  it('has no price when the plan rate per credit is out of bounds', async () => {
+    await setupPlanSubscription({ creditAmountMicro: 20 });
+
+    const response = await makeMetadataApiRequest({ query: PRICE_QUERY });
+
+    expect(response.body.errors).toBeUndefined();
+    expect(response.body.data.getCreditOneTimeTopUpPrice).toBeNull();
+  });
+
+  it('has no price without a base product to read the plan from', async () => {
+    await removeBaseProductSubscriptionItem();
+
+    const response = await makeMetadataApiRequest({ query: PRICE_QUERY });
+
+    expect(response.body.errors).toBeUndefined();
+    expect(response.body.data.getCreditOneTimeTopUpPrice).toBeNull();
+  });
+
+  it('refuses an API key', async () => {
+    const response = await purchaseCreditOneTimeTopUp({
+      creditAmount: 10,
+      accessToken: API_KEY_ACCESS_TOKEN,
+    });
+
+    expect(response.body.errors).toBeDefined();
+    expect(response.body.data?.purchaseCreditOneTimeTopUp ?? null).toBeNull();
     expect(await listCreditGrants(workspaceId)).toHaveLength(0);
   });
 });
