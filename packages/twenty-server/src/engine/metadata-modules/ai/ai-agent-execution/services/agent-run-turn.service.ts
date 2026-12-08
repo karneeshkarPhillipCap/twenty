@@ -44,7 +44,7 @@ import {
 import { RunAgentAttachmentService } from 'src/engine/metadata-modules/ai/ai-agent-execution/services/run-agent-attachment.service';
 import { type AgentExecutionResult } from 'src/engine/metadata-modules/ai/ai-agent-execution/types/agent-execution-result.type';
 import { type AgentRunExecutionContext } from 'src/engine/metadata-modules/ai/ai-agent-execution/types/agent-run-execution-context.type';
-import { type AgentRunRestrictedToolset } from 'src/engine/metadata-modules/ai/ai-agent-execution/types/agent-run-restricted-toolset.type';
+import { type AgentRunToolsetOverride } from 'src/engine/metadata-modules/ai/ai-agent-execution/types/agent-run-toolset-override.type';
 import { type ResolvedAgentRunPersona } from 'src/engine/metadata-modules/ai/ai-agent-execution/types/resolved-agent-run-persona.type';
 import { type AgentToolLoadingStrategy } from 'src/engine/metadata-modules/ai/ai-agent-execution/types/agent-tool-loading-strategy.type';
 import { assertAgentResponseFormatHasOutputFieldsOrThrow } from 'src/engine/metadata-modules/ai/ai-agent-execution/utils/assert-agent-response-format-has-output-fields-or-throw.util';
@@ -81,7 +81,7 @@ type AgentRunTurnInput = {
   threadId?: string;
   executionContext: AgentRunExecutionContext;
   toolLoadingStrategy?: AgentToolLoadingStrategy;
-  restrictedToolset?: AgentRunRestrictedToolset;
+  toolsetOverride?: AgentRunToolsetOverride;
   abortSignal?: AbortSignal;
 };
 
@@ -134,7 +134,7 @@ export class AgentRunTurnService {
     priorMessages = [],
     pausingTools = {},
     canAskHumans = false,
-    restrictedToolset,
+    toolsetOverride,
     abortSignal,
   }: AgentRunTurnInput): Promise<StartedAgentRunTurn> {
     if (!isNonEmptyArray(messages) && !isNonEmptyArray(priorMessages)) {
@@ -153,14 +153,14 @@ export class AgentRunTurnService {
     };
 
     if (
-      isDefined(restrictedToolset) &&
+      isDefined(toolsetOverride) &&
       (canAskHumans ||
         isNonEmptyArray(Object.keys(pausingTools)) ||
         nativeToolOptions.webSearch ||
         nativeToolOptions.twitterSearch)
     ) {
       throw new AiException(
-        'A restricted toolset cannot be combined with other tools',
+        'A toolset override cannot be combined with other tools',
         AiExceptionCode.INVALID_AGENT_INPUT,
       );
     }
@@ -183,9 +183,9 @@ export class AgentRunTurnService {
       threadId,
       executionContext,
       toolLoadingStrategy,
-      restrictedToolNames: restrictedToolset?.registryToolNames,
+      toolsetOverride,
     });
-    const extraTools = restrictedToolset?.extraTools ?? {};
+    const extraTools = toolsetOverride?.extraTools ?? {};
 
     const hasTools =
       registryAccess.type !== 'none' ||
@@ -497,12 +497,12 @@ export class AgentRunTurnService {
   }
 
   private async resolveRegistryAuthContext({
-    restrictedToolNames,
+    toolsetOverride,
     ...personaAuthContextInput
   }: Parameters<AgentRunPersonaService['resolveRunAuthContext']>[0] & {
-    restrictedToolNames?: readonly string[];
+    toolsetOverride?: AgentRunToolsetOverride;
   }) {
-    if (isDefined(restrictedToolNames)) {
+    if (toolsetOverride?.authorization === 'caller') {
       return personaAuthContextInput.authContext;
     }
 
@@ -517,19 +517,20 @@ export class AgentRunTurnService {
     threadId,
     executionContext: { authContext, actorMetadata },
     toolLoadingStrategy,
-    restrictedToolNames,
+    toolsetOverride,
   }: Pick<
     Required<AgentRunTurnInput>,
     'persona' | 'workspaceId' | 'executionContext' | 'toolLoadingStrategy'
   > &
-    Pick<AgentRunTurnInput, 'threadId'> & {
-      restrictedToolNames?: readonly string[];
-    }): Promise<AgentRegistryAccess> {
+    Pick<
+      AgentRunTurnInput,
+      'threadId' | 'toolsetOverride'
+    >): Promise<AgentRegistryAccess> {
     const runAuthContext = await this.resolveRegistryAuthContext({
       workspaceId,
       persona,
       authContext,
-      restrictedToolNames,
+      toolsetOverride,
     });
 
     if (!isDefined(runAuthContext)) {
@@ -555,11 +556,11 @@ export class AgentRunTurnService {
         : {}),
     };
 
-    if (isDefined(restrictedToolNames)) {
+    if (isDefined(toolsetOverride)) {
       return {
         type: 'allowlisted',
         toolContext,
-        toolNames: restrictedToolNames,
+        toolNames: toolsetOverride.registryToolNames,
       };
     }
 

@@ -60,7 +60,8 @@ export class FormFlashChatService {
         runId,
         modelId: getChatModelId({ requestedModelId: modelId, workspace }),
       },
-      restrictedToolset: {
+      toolsetOverride: {
+        authorization: 'caller',
         registryToolNames,
         extraTools: {
           [UPDATE_FORM_FIELDS_TOOL_NAME]: createUpdateFormFieldsTool({

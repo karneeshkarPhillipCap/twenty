@@ -1,6 +1,7 @@
 import { type ToolSet } from 'ai';
 
-export type AgentRunRestrictedToolset = {
+export type AgentRunToolsetOverride = {
+  authorization: 'caller';
   registryToolNames: readonly string[];
   extraTools: ToolSet;
 };
