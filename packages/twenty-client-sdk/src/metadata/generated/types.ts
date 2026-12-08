@@ -3436,6 +3436,9 @@ export default {
             "availabilityCoreObjectName": [
                 4
             ],
+            "availabilityNativePageKey": [
+                4
+            ],
             "availabilityObjectMetadataId": [
                 604
             ],
@@ -3879,6 +3882,9 @@ export default {
         },
         "CreateCommandMenuItemInput": {
             "availabilityCoreObjectName": [
+                4
+            ],
+            "availabilityNativePageKey": [
                 4
             ],
             "availabilityObjectMetadataId": [
@@ -15405,6 +15411,9 @@ export default {
         },
         "UpdateCommandMenuItemInput": {
             "availabilityCoreObjectName": [
+                4
+            ],
+            "availabilityNativePageKey": [
                 4
             ],
             "availabilityObjectMetadataId": [
