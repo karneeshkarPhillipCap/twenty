@@ -3,7 +3,7 @@ import { AppPath } from 'twenty-shared/types';
 import { assertIsDefinedOrThrow } from 'twenty-shared/utils';
 
 import { parseSplitViewPaneLocationsFromPath } from '@/app/routing/split-view/utils/parseSplitViewPaneLocationsFromPath';
-import { getSplitViewPathAfterPaneNavigation } from '@/app/routing/split-view/utils/getSplitViewPathAfterPaneNavigation';
+import { getSplitViewPaneNavigationDestination } from '@/app/routing/split-view/utils/getSplitViewPaneNavigationDestination';
 import { type PanePosition } from '@/pane-page/types/PanePosition';
 
 const routeObjects = [
@@ -29,7 +29,7 @@ const getPaneNavigationResult = ({
   );
   assertIsDefinedOrThrow(paneLocations);
 
-  return getSplitViewPathAfterPaneNavigation({
+  return getSplitViewPaneNavigationDestination({
     routeObjects,
     sourcePanePosition,
     paneLocations,
@@ -41,7 +41,7 @@ const getPaneNavigationResult = ({
 const navigateFromPane = (paneNavigation: PaneNavigation) =>
   getPaneNavigationResult(paneNavigation).splitViewPath;
 
-describe('getSplitViewPathAfterPaneNavigation', () => {
+describe('getSplitViewPaneNavigationDestination', () => {
   it('opens a page clicked in the first pane in the second pane', () => {
     expect(
       navigateFromPane({

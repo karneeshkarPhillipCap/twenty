@@ -7,7 +7,7 @@ import { getPaneRoute } from '@/app/routing/split-view/utils/getPaneRoute';
 import { type WorkspaceRouteObject } from '@/app/routing/types/WorkspaceRouteObject';
 import { type PanePosition } from '@/pane-page/types/PanePosition';
 
-export const getSplitViewPathAfterPaneNavigation = ({
+export const getSplitViewPaneNavigationDestination = ({
   routeObjects,
   sourcePanePosition,
   paneLocations: { firstPaneLocation, secondPaneLocation },

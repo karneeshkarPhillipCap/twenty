@@ -1,7 +1,7 @@
 import { type Path, resolvePath, type To } from 'react-router-dom';
 import { isDefined } from 'twenty-shared/utils';
 
-import { getSplitViewPathAfterPaneNavigation } from '@/app/routing/split-view/utils/getSplitViewPathAfterPaneNavigation';
+import { getSplitViewPaneNavigationDestination } from '@/app/routing/split-view/utils/getSplitViewPaneNavigationDestination';
 import { parseSplitViewPaneLocationsFromPath } from '@/app/routing/split-view/utils/parseSplitViewPaneLocationsFromPath';
 import { type WorkspaceRouteObject } from '@/app/routing/types/WorkspaceRouteObject';
 import { type PanePosition } from '@/pane-page/types/PanePosition';
@@ -33,7 +33,7 @@ export const getPaneNavigationDestination = ({
       : paneLocations.secondPaneLocation;
 
   const { splitViewPath, destinationPanePosition } =
-    getSplitViewPathAfterPaneNavigation({
+    getSplitViewPaneNavigationDestination({
       routeObjects,
       sourcePanePosition,
       paneLocations,
