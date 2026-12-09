@@ -125,7 +125,9 @@ const sendMessage = ({
   result,
   text,
 }: {
-  result: { current: ReturnType<typeof useSettingsFormAi> };
+  result: {
+    current: Pick<ReturnType<typeof useSettingsFormAi>, 'sendMessage'>;
+  };
   text: string;
 }) =>
   act(async () => {
