@@ -8,12 +8,10 @@ import {
   useRef,
   useState,
 } from 'react';
-import { IconButton } from 'twenty-ui/components/input';
-import { IconArrowUp } from 'twenty-ui/icon';
-import { ProgressRing } from 'twenty-ui/primitives/feedback';
 import { themeCssVariables } from 'twenty-ui/theme';
 
 import { AiModelTierDropdown } from '@/ai-chat/components/AiModelTierDropdown';
+import { SettingsFormAiSendButton } from '@/settings-form-ai/components/SettingsFormAiSendButton';
 import { SETTINGS_FORM_AI_EXPANDED_WIDTH } from '@/settings-form-ai/constants/SettingsFormAiExpandedWidth';
 import { isDropdownOpenComponentState } from '@/ui/layout/dropdown/states/isDropdownOpenComponentState';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
@@ -243,35 +241,11 @@ export const SettingsFormAiComposer = ({
             disabled={isRunning}
           />
         </StyledModelTier>
-        {isRunning ? (
-          <IconButton
-            variant="solid"
-            color="accent"
-            shape="round"
-            size="sm"
-            aria-label={t`Stop response`}
-            aria-busy
-            onClick={onStop}
-          >
-            <ProgressRing
-              size="sm"
-              value={null}
-              barColor={themeCssVariables.font.color.onAccent}
-              aria-hidden
-            />
-          </IconButton>
-        ) : (
-          <IconButton
-            variant="solid"
-            color="accent"
-            shape="round"
-            size="sm"
-            aria-label={t`Send message`}
-            onClick={handleSendClick}
-          >
-            <IconArrowUp />
-          </IconButton>
-        )}
+        <SettingsFormAiSendButton
+          isRunning={isRunning}
+          onSend={handleSendClick}
+          onStop={onStop}
+        />
       </StyledActions>
     </StyledComposer>
   );
