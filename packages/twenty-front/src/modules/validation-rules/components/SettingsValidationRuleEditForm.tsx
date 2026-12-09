@@ -9,7 +9,7 @@ import { Button } from 'twenty-ui/primitives/input';
 import { themeCssVariables } from 'twenty-ui/theme';
 import { v4 } from 'uuid';
 
-import { FormFlashChat } from '@/form-flash-chat/components/FormFlashChat';
+import { SettingsFormAi } from '@/settings-form-ai/components/SettingsFormAi';
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { ConfirmationDialog } from '@/ui/layout/dialog/components/ConfirmationDialog';
 import { useDialog } from '@/ui/layout/dialog/hooks/useDialog';
@@ -20,7 +20,7 @@ import { useValidationRuleFields } from '@/validation-rules/hooks/useValidationR
 import { useValidationRuleMutations } from '@/validation-rules/hooks/useValidationRuleMutations';
 import { type ValidationRule } from '@/validation-rules/types/ValidationRule';
 import { type ValidationRuleFormValues } from '@/validation-rules/types/ValidationRuleFormValues';
-import { buildValidationRuleFormFlashChatIntegration } from '@/validation-rules/utils/buildValidationRuleFormFlashChatIntegration';
+import { buildValidationRuleSettingsFormAiIntegration } from '@/validation-rules/utils/buildValidationRuleSettingsFormAiIntegration';
 import { getValidationRuleFormEdits } from '@/validation-rules/utils/getValidationRuleFormEdits';
 import { getValidationRuleFormErrors } from '@/validation-rules/utils/getValidationRuleFormErrors';
 import { getValidationRuleFormValues } from '@/validation-rules/utils/getValidationRuleFormValues';
@@ -81,7 +81,9 @@ export const SettingsValidationRuleEditForm = ({
       }),
     );
 
-  const handleFlashChatUpdate = (update: Partial<ValidationRuleFormValues>) => {
+  const handleSettingsFormAiUpdate = (
+    update: Partial<ValidationRuleFormValues>,
+  ) => {
     setEditedValues((currentEdits) =>
       getValidationRuleFormEdits({
         formValues: { ...serverFormValues, ...currentEdits, ...update },
@@ -167,12 +169,12 @@ export const SettingsValidationRuleEditForm = ({
       isSaveDisabled={isSaving || formErrors.length > 0}
       onSave={handleSave}
       floatingContent={
-        <FormFlashChat
-          integration={buildValidationRuleFormFlashChatIntegration({
+        <SettingsFormAi
+          integration={buildValidationRuleSettingsFormAiIntegration({
             objectMetadataItem,
             values,
             validationErrors: formErrors,
-            onUpdate: handleFlashChatUpdate,
+            onUpdate: handleSettingsFormAiUpdate,
           })}
         />
       }
